@@ -1,12 +1,12 @@
 from csv import DictWriter
 from os import makedirs
-from os.path import join
+from os.path import exists, join
 from shutil import rmtree
 from tempfile import TemporaryDirectory
 from urllib.request import urlopen
 import json
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db.models.functions import Left
 from django.db.models import Value
 from django.db.models import CharField
@@ -42,10 +42,17 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        imtong_giap = join(options['TsuLiauGiap'], 'ImTong')
         if options['clear']:
-            rmtree(join(options['TsuLiauGiap'], 'ImTong'))
+            if exists(imtong_giap):
+                rmtree(imtong_giap)
+        else:
+            if exists(imtong_giap):
+                raise CommandError(
+                    '{} 已經有--ah，beh重匯出請加 --clear'.format(imtong_giap)
+                )
         ai_imtong = not options['mai_imtong']
-        makedirs(join(options['TsuLiauGiap'], 'ImTong'))
+        makedirs(imtong_giap)
         csvtongmia = join(options['TsuLiauGiap'], 'SuiSiann.csv')
         lmjtongmia = join(options['TsuLiauGiap'], 'lmj.json')
 
