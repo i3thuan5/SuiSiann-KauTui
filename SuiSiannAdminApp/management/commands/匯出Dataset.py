@@ -1,16 +1,17 @@
 from csv import DictWriter
 from os import makedirs
-from os.path import join
+from os.path import exists, join
+from shutil import rmtree
 from tempfile import TemporaryDirectory
 from urllib.request import urlopen
 import json
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db.models.functions import Left
 from django.db.models import Value
 from django.db.models import CharField
 from django.db.models.functions import Concat
-from librosa.core.audio import get_duration
+from librosa import get_duration
 from subprocess import run
 
 from SuiSiannAdminApp.models import 句表
@@ -35,10 +36,23 @@ class Command(BaseCommand):
             '--mai_imtong', action="store_true",
             help='Mài輸出音檔，beh看統計niâ。',
         )
+        parser.add_argument(
+            '--clear', action="store_true",
+            help='資料hìnn-sak才重匯出',
+        )
 
     def handle(self, *args, **options):
+        imtong_giap = join(options['TsuLiauGiap'], 'ImTong')
+        if options['clear']:
+            if exists(imtong_giap):
+                rmtree(imtong_giap)
+        else:
+            if exists(imtong_giap):
+                raise CommandError(
+                    '{} 已經有--ah，beh重匯出請加 --clear'.format(imtong_giap)
+                )
         ai_imtong = not options['mai_imtong']
-        makedirs(join(options['TsuLiauGiap'], 'ImTong'))
+        makedirs(imtong_giap)
         csvtongmia = join(options['TsuLiauGiap'], 'SuiSiann.csv')
         lmjtongmia = join(options['TsuLiauGiap'], 'lmj.json')
 
@@ -83,7 +97,7 @@ class Command(BaseCommand):
                     with open(mia, 'wb') as tsaite:
                         with urlopen(句.S3音檔.url) as f:
                             tsaite.write(f.read())
-                    ku_tngte = get_duration(filename=mia)
+                    ku_tngte = get_duration(path=mia)
                     bio += ku_tngte
                     lts += ku_tngte
                     su_soo += len(句物件.網出詞物件())
