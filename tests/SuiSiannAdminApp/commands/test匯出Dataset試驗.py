@@ -1,11 +1,13 @@
 from csv import DictReader
 import json
-from os.path import join, basename, dirname
+from os import makedirs
+from os.path import join, basename, dirname, exists
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from SuiSiannAdminApp.models import 句表, 文章表
 from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.test.testcases import TestCase
 
 from phiaua.models import Khuán
@@ -97,6 +99,32 @@ class 匯出Dataset試驗(TestCase):
             with open(join(kiatko, 'SuiSiann.csv')) as tong:
                 tsitpit = list(DictReader(tong))[0]
                 self.assertEqual(tsitpit['音檔'], 'ImTong/SuiSiann_0001.wav')
+
+    def test_clear頭一擺匯出(self):
+        with TemporaryDirectory() as tsuliaugiap:
+            kiatko = join(tsuliaugiap, 'kiatko')
+            call_command('匯出Dataset', kiatko, '--clear')
+            self.assertTrue(exists(join(kiatko, 'SuiSiann.csv')))
+
+    def test_clear刣掉舊音檔(self):
+        with TemporaryDirectory() as tsuliaugiap:
+            ku_imtong = self.khng_ku_imtong(tsuliaugiap)
+            call_command('匯出Dataset', tsuliaugiap, '--clear')
+            self.assertFalse(exists(ku_imtong))
+
+    def test_無clear袂動著舊音檔(self):
+        with TemporaryDirectory() as tsuliaugiap:
+            ku_imtong = self.khng_ku_imtong(tsuliaugiap)
+            with self.assertRaises(CommandError):
+                call_command('匯出Dataset', tsuliaugiap)
+            self.assertTrue(exists(ku_imtong))
+
+    def khng_ku_imtong(self, tsuliaugiap):
+        makedirs(join(tsuliaugiap, 'ImTong'))
+        ku_imtong = join(tsuliaugiap, 'ImTong', 'SuiSiann_9999.wav')
+        with open(ku_imtong, 'wb'):
+            pass
+        return ku_imtong
 
     def hue(self, 文章, han, khaugi, imtong):
         ku = 句表.objects.create(
